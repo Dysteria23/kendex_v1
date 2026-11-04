@@ -10,11 +10,16 @@ class Payment extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['expense_id', 'method', 'reference', 'paid_at', 'recorded_by'];
+    protected $fillable = ['expense_id', 'method', 'reference', 'paid_at', 'recorded_by', 'evidence_path'];
 
     protected function casts(): array
     {
-        return ['method' => PaymentMethod::class, 'paid_at' => 'date'];
+        return ['method' => PaymentMethod::class, 'paid_at' => 'date', 'evidence_path' => 'array'];
+    }
+
+    public function evidence(): array
+    {
+        return $this->evidence_path ?? [];
     }
 
     public function expense(): BelongsTo

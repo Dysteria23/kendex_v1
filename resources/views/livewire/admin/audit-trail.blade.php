@@ -25,7 +25,7 @@
                     <tr wire:key="l-{{ $log->id }}">
                         <td class="whitespace-nowrap">@dt($log->created_at)</td>
                         <td>{{ $log->user?->name ?? '—' }}</td>
-                        <td>{{ $log->action }}</td>
+                        <td>{{ $log->label }}<span class="block text-xs text-muted">{{ $log->action }}</span></td>
                         <td>{{ $log->entity }}{{ $log->entity_id ? ' #' . $log->entity_id : '' }}</td>
                         <td>{{ $log->ip_address ?? '—' }}</td>
                         <td class="max-w-xs break-words text-xs text-muted">{{ $log->details ? \Illuminate\Support\Str::limit(json_encode($log->details, JSON_UNESCAPED_UNICODE), 160) : '' }}</td>

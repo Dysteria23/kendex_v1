@@ -10,7 +10,12 @@ use App\Models\User;
 use App\Support\Dates;
 use Illuminate\Database\Seeder;
 
-/** Datos de demostración de SOLOCAR (empresa ficticia). Solo para entornos de desarrollo. */
+/**
+ * Datos de demostración del caso de estudio SOLOCAR, según el anteproyecto (Tabla 1 y roles):
+ * 6 departamentos con su presupuesto mensual (total RD$660,000), 2 administradores,
+ * 5 supervisores, 3 integrantes de Finanzas y empleados de ejemplo.
+ * Solo para entornos de desarrollo.
+ */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
@@ -22,44 +27,51 @@ class DatabaseSeeder extends Seeder
         }
 
         $password = 'Kendex#2026';
+        $slug = fn (string $name) => str($name)->ascii()->slug()->toString();
 
         $departments = collect([
-            ['Operaciones y Logística', 180000],
-            ['Importaciones', 150000],
-            ['Ventas y Distribución', 220000],
-            ['Almacén', 90000],
-            ['Administración y Finanzas', 120000],
-            ['Tecnología', 80000],
+            ['Operaciones y Logística', 250000],
+            ['Ventas', 120000],
+            ['Almacén', 80000],
+            ['Tecnología', 100000],
+            ['Administración y Finanzas', 60000],
+            ['Dirección General', 50000],
         ])->mapWithKeys(fn ($d) => [$d[0] => Department::firstOrCreate(['name' => $d[0]], ['budget_monthly' => $d[1]])]);
 
-        $admin = User::firstOrCreate(['email' => 'admin@solocar.test'], [
-            'name' => 'Roberto Alfonso Peralta Valdez', 'password' => $password, 'role' => Role::Admin,
-            'department_id' => $departments['Administración y Finanzas']->id, 'position' => 'Director Operativo y Financiero',
-        ]);
+        $make = fn (string $email, string $name, Role $role, string $dept, string $position) => User::firstOrCreate(
+            ['email' => $email],
+            ['name' => $name, 'password' => $password, 'role' => $role, 'department_id' => $departments[$dept]->id, 'position' => $position]
+        );
 
-        User::firstOrCreate(['email' => 'admin2@solocar.test'], [
-            'name' => 'Segundo Administrador', 'password' => $password, 'role' => Role::Admin,
-            'department_id' => $departments['Administración y Finanzas']->id, 'position' => 'Administrador alterno',
-        ]);
+        // Dos administradores (la dirección). Nadie aprueba lo suyo, por eso son dos.
+        $make('admin@solocar.test', 'Roberto Alfonso Peralta Valdez', Role::Admin, 'Dirección General', 'Director Operativo y Financiero');
+        $make('admin2@solocar.test', 'Administrador alterno', Role::Admin, 'Dirección General', 'Dirección General');
 
-        User::firstOrCreate(['email' => 'finanzas@solocar.test'], [
-            'name' => 'Analista de Finanzas', 'password' => $password, 'role' => Role::Finance,
-            'department_id' => $departments['Administración y Finanzas']->id, 'position' => 'Analista financiero',
-        ]);
+        // Tres integrantes del equipo de Finanzas.
+        foreach ([1, 2, 3] as $i) {
+            $make($i === 1 ? 'finanzas@solocar.test' : "finanzas{$i}@solocar.test", "Analista de Finanzas {$i}",
+                Role::Finance, 'Administración y Finanzas', 'Equipo de Finanzas');
+        }
 
-        foreach ($departments as $name => $department) {
-            $slug = str($name)->ascii()->slug()->toString();
+        // Cinco supervisores: dos en Operaciones y Logística y uno en Ventas, Almacén y Tecnología.
+        foreach (['Operaciones y Logística' => 2, 'Ventas' => 1, 'Almacén' => 1, 'Tecnología' => 1] as $dept => $count) {
+            for ($i = 1; $i <= $count; $i++) {
+                $suffix = $i > 1 ? (string) $i : '';
+                $supervisor = $make("supervisor{$suffix}.{$slug($dept)}@solocar.test",
+                    'Supervisor ' . ($i > 1 ? "{$i} " : '') . "de {$dept}", Role::Supervisor, $dept, 'Supervisor');
 
-            $supervisor = User::firstOrCreate(['email' => "supervisor.$slug@solocar.test"], [
-                'name' => "Supervisor de $name", 'password' => $password, 'role' => Role::Supervisor,
-                'department_id' => $department->id, 'position' => 'Supervisor',
-            ]);
-            $department->update(['supervisor_id' => $supervisor->id]);
+                if ($i === 1) {
+                    $departments[$dept]->update(['supervisor_id' => $supervisor->id]);
+                }
+            }
+        }
 
-            User::firstOrCreate(['email' => "empleado.$slug@solocar.test"], [
-                'name' => "Empleado de $name", 'password' => $password, 'role' => Role::Employee,
-                'department_id' => $department->id, 'position' => 'Colaborador',
-            ]);
+        // Empleados de ejemplo (en la empresa son 25: choferes, personal de almacén y vendedores).
+        foreach (['Operaciones y Logística' => 2, 'Ventas' => 1, 'Almacén' => 1, 'Tecnología' => 1, 'Administración y Finanzas' => 1] as $dept => $count) {
+            for ($i = 1; $i <= $count; $i++) {
+                $suffix = $i > 1 ? (string) $i : '';
+                $make("empleado{$suffix}.{$slug($dept)}@solocar.test", "Empleado {$i} de {$dept}", Role::Employee, $dept, 'Colaborador');
+            }
         }
 
         foreach (['Combustible', 'Alimentación', 'Transporte', 'Equipos', 'Servicios', 'Materiales de Oficina', 'Otros'] as $name) {
@@ -74,6 +86,6 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        $this->command?->info("Usuarios de prueba creados. Contraseña: $password (admin@solocar.test, finanzas@solocar.test, ...)");
+        $this->command?->info("Datos de SOLOCAR creados. Contraseña de todos: {$password}");
     }
 }

@@ -17,7 +17,6 @@
                 <li><strong>Datos de cuenta:</strong> nombre, correo electrónico, teléfono, cargo, departamento y rol.</li>
                 <li><strong>Datos de uso del sistema:</strong> solicitudes de gasto, comprobantes, comentarios, aprobaciones y pagos.</li>
                 <li><strong>Datos técnicos de seguridad:</strong> dirección IP, fecha y hora de cada inicio de sesión y de cada acción relevante.</li>
-                <li><strong>Datos de analítica (solo si los aceptas):</strong> páginas visitadas y dispositivo, mediante Google Analytics 4.</li>
             </ul>
         </section>
 
@@ -28,12 +27,12 @@
 
         <section>
             <h2 class="kx-h2">4. Base legal</h2>
-            <p>El tratamiento se basa en la relación laboral o comercial entre tú y la Empresa, en el cumplimiento de obligaciones legales y en tu consentimiento cuando se trata de cookies de analítica, de acuerdo con la Ley núm. 172-13 sobre Protección Integral de los Datos Personales.</p>
+            <p>El tratamiento se basa en la relación laboral o comercial entre tú y la Empresa, en el cumplimiento de obligaciones legales, de acuerdo con la Ley núm. 172-13 sobre Protección Integral de los Datos Personales.</p>
         </section>
 
         <section>
             <h2 class="kx-h2">5. Con quién los compartimos</h2>
-            <p>Solo con proveedores que hacen posible el servicio (alojamiento, almacenamiento de archivos y envío de correo) y con autoridades cuando una ley lo exija. Si aceptas la analítica, Google recibe datos de navegación anonimizados.</p>
+            <p>Solo con proveedores que hacen posible el servicio (alojamiento, almacenamiento de archivos y envío de correo) y con autoridades cuando una ley lo exija.</p>
         </section>
 
         <section>
@@ -53,7 +52,7 @@
 
         <section>
             <h2 class="kx-h2">9. Cookies</h2>
-            <p>Kendex usa cookies esenciales para mantener tu sesión y proteger los formularios; no se pueden desactivar sin que el sistema deje de funcionar. Las cookies de analítica solo se activan si pulsas «Aceptar analítica» en el aviso, y puedes cambiar tu decisión en cualquier momento desde «Preferencias de cookies», al final de la página.</p>
+            <p>Kendex usa únicamente cookies esenciales para mantener tu sesión y proteger los formularios. No usa cookies de publicidad ni de analítica de terceros.</p>
         </section>
 
         <section>

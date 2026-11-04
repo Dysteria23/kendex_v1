@@ -9,7 +9,7 @@
         <form wire:submit="save" class="kx-card mt-5 grid gap-4 sm:grid-cols-2" novalidate aria-label="Formulario de usuario">
             <div><label for="u-name" class="kx-label">Nombre</label><input id="u-name" type="text" wire:model="name" class="kx-input">@error('name')<p class="kx-error" role="alert">{{ $message }}</p>@enderror</div>
             <div><label for="u-email" class="kx-label">Correo</label><input id="u-email" type="email" wire:model="email" class="kx-input">@error('email')<p class="kx-error" role="alert">{{ $message }}</p>@enderror</div>
-            <div><label for="u-phone" class="kx-label">Teléfono</label><input id="u-phone" type="tel" wire:model="phone" class="kx-input"></div>
+            <div><label for="u-phone" class="kx-label">Teléfono</label><input id="u-phone" type="tel" inputmode="numeric" autocomplete="off" wire:model="phone" x-mask="9999999999" class="kx-input tabular-nums" placeholder="8095550100">@error('phone')<p class="kx-error" role="alert">{{ $message }}</p>@enderror</div>
             <div><label for="u-pos" class="kx-label">Cargo</label><input id="u-pos" type="text" wire:model="position" class="kx-input"></div>
             <div>
                 <label for="u-role" class="kx-label">Rol</label>

@@ -42,6 +42,9 @@
                     Pagado el @d($expense->payment->paid_at) por {{ $expense->payment->method->label() }}
                     @if ($expense->payment->reference) · Ref. {{ $expense->payment->reference }} @endif
                     · registrado por {{ $expense->payment->recorder->name }}
+                    @foreach ($expense->payment->evidence() as $i => $ev)
+                        <a class="kx-link ml-3 inline-block" target="_blank" rel="noopener" href="{{ route('receipts.payment', [$expense, $i]) }}">Comprobante de pago: {{ $ev['name'] }}</a>
+                    @endforeach
                 </div>
             @endif
         </dl>
@@ -81,6 +84,21 @@
                         @error('reference')<p class="kx-error" role="alert">{{ $message }}</p>@enderror
                     </div>
                 </div>
+                <fieldset>
+                    <legend class="kx-label">Comprobante de pago <span class="font-normal text-muted">(obligatorio si no escribes referencia)</span></legend>
+                    <ul class="mb-2 space-y-2">
+                        @foreach ($payEvidence as $i => $file)
+                            <li class="flex items-center justify-between rounded-md border border-line px-3 py-2 text-sm" wire:key="pay-ev-{{ $i }}">
+                                <span>{{ $file->getClientOriginalName() }}</span>
+                                <button type="button" wire:click="removePayEvidence({{ $i }})" class="kx-link">Quitar</button>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <label for="payUpload" class="kx-btn-ghost cursor-pointer">Adjuntar comprobante de pago</label>
+                    <input id="payUpload" type="file" wire:model="payUpload" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="sr-only">
+                    <span wire:loading wire:target="payUpload" class="kx-muted ml-3">Subiendo…</span>
+                    @error('payUpload')<p class="kx-error" role="alert">{{ $message }}</p>@enderror
+                </fieldset>
                 <button type="button" class="kx-btn" wire:click="pay" wire:loading.attr="disabled">Registrar pago</button>
             @endif
 

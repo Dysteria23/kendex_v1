@@ -75,10 +75,12 @@ it('iniciar sesión en otro dispositivo revoca la sesión anterior', function ()
 });
 
 it('las páginas públicas y de SEO responden', function () {
-    foreach (['/', '/privacidad', '/terminos', '/login', '/sitemap.xml', '/robots.txt'] as $url) {
+    foreach (['/', '/privacidad', '/terminos', '/login', '/robots.txt'] as $url) {
         $this->get($url)->assertOk();
     }
 
     $this->get('/pagina-que-no-existe')->assertNotFound()->assertSee('No encontramos esa página');
-    $this->get('/')->assertSee('<meta name="description"', false)->assertSee('og:image', false);
+    $this->get('/robots.txt')->assertSee('Disallow: /');
+    $this->get('/')->assertSee('<meta name="description"', false)->assertSee('noindex', false)
+        ->assertSee('Portal de Gestión de Gastos y Control Presupuestario')->assertDontSee('Crear una cuenta');
 });

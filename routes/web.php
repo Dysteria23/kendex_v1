@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
-use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SeoController;
@@ -16,18 +15,12 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'pages.home')->name('home');
 Route::view('/privacidad', 'legal.privacy')->name('privacy');
 Route::view('/terminos', 'legal.terms')->name('terms');
-Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 
 // Invitados
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('honeypot');
-
-    if (config('kendex.registration_enabled')) {
-        Route::get('/registro', [RegisterController::class, 'create'])->name('register');
-        Route::post('/registro', [RegisterController::class, 'store'])->middleware('honeypot');
-    }
 
     Route::get('/recuperar-contrasena', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/recuperar-contrasena', [PasswordResetController::class, 'email'])->middleware('honeypot')->name('password.email');
@@ -47,6 +40,7 @@ Route::middleware(['auth', 'session.guard'])->group(function () {
     Route::get('/gastos/{expense}/editar', Expenses\Form::class)->name('expenses.edit');
     Route::get('/gastos/{expense}', Expenses\Show::class)->name('expenses.show');
     Route::get('/comprobantes/{expense}/{index}', ReceiptController::class)->name('receipts.show');
+    Route::get('/comprobantes/{expense}/pago/{index}', [ReceiptController::class, 'payment'])->name('receipts.payment');
 
     Route::get('/reportes/gastos.pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
     Route::get('/reportes/gastos.xlsx', [ReportController::class, 'xlsx'])->name('reports.xlsx');

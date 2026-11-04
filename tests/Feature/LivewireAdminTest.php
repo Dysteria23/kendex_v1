@@ -8,8 +8,10 @@ use App\Livewire\Admin\Projects;
 use App\Livewire\Admin\Rules;
 use App\Livewire\Admin\Users;
 use App\Livewire\Dashboard;
+use App\Livewire\Expenses\Form;
 use App\Livewire\Notifications\Bell;
 use App\Livewire\Profile;
+use App\Models\AuditLog;
 use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Department;
@@ -130,14 +132,73 @@ it('el centro de notificaciones marca como leídas', function () {
     expect(UserNotification::whereNull('read_at')->count())->toBe(0);
 });
 
+it('la actividad reciente del perfil solo la ve el administrador', function () {
+    $ctx = kendex();
+
+    Livewire::actingAs($ctx->employee)->test(Profile::class)->assertDontSee('Actividad reciente');
+    Livewire::actingAs($ctx->supervisor)->test(Profile::class)->assertDontSee('Actividad reciente');
+    Livewire::actingAs($ctx->admin)->test(Profile::class)->assertSee('Actividad reciente');
+});
+
+it('las etiquetas de auditoría están en español', function () {
+    $log = new AuditLog(['action' => 'login', 'entity' => 'User']);
+    expect($log->label)->toBe('Inició sesión');
+
+    $log = new AuditLog(['action' => 'created', 'entity' => 'Expense']);
+    expect($log->label)->toBe('Creó una solicitud');
+});
+
 it('el usuario edita su perfil', function () {
     $ctx = kendex();
 
     Livewire::actingAs($ctx->employee)->test(Profile::class)
-        ->set('name', 'Nombre Nuevo')->set('phone', '809-555-0100')->call('save')->assertHasNoErrors();
-    expect($ctx->employee->fresh()->name)->toBe('Nombre Nuevo');
+        ->set('name', 'Nombre Nuevo')->set('phone', '8095550100')->call('save')->assertHasNoErrors();
+    expect($ctx->employee->fresh())->name->toBe('Nombre Nuevo')->phone->toBe('8095550100');
 
-    Livewire::actingAs($ctx->employee)->test(Profile::class)->set('phone', 'abc')->call('save')->assertHasErrors('phone');
+    foreach (['abc', '809-555-0100', '809555010', '80955501000'] as $invalidPhone) {
+        Livewire::actingAs($ctx->employee)->test(Profile::class)->set('phone', $invalidPhone)->call('save')->assertHasErrors('phone');
+    }
+});
+
+it('el perfil precarga el teléfono solo con dígitos y descarta lo que no sea un teléfono', function () {
+    $ctx = kendex();
+
+    $ctx->employee->update(['phone' => '809-555-0100']);
+    Livewire::actingAs($ctx->employee)->test(Profile::class)->assertSet('phone', '8095550100');
+
+    $ctx->employee->update(['phone' => 'texto cualquiera']);
+    Livewire::actingAs($ctx->employee)->test(Profile::class)->assertSet('phone', '');
+});
+
+it('el administrador no puede guardar un teléfono con letras', function () {
+    $ctx = kendex();
+
+    Livewire::actingAs($ctx->admin)->test(Users::class)->call('edit', $ctx->employee->id)
+        ->set('phone', 'abc')->call('save')->assertHasErrors('phone');
+});
+
+it('el mes anterior solo aparece de supervisor en adelante y el filtro cambia las cifras', function () {
+    $ctx = kendex();
+    $expense = svc()->create($ctx->employee, expenseData($ctx, 700));
+    svc()->approve($ctx->supervisor, $expense);
+    $expense->forceFill(['budget_period' => Dates::period(Dates::now()->subMonthNoOverflow())])->save();
+
+    Livewire::actingAs($ctx->supervisor)->test(Dashboard::class)
+        ->assertSee('Mes anterior')->assertSee('Tendencia de gastos')->assertViewHas('previous', 700.0)->assertViewHas('committed', 0.0)
+        ->set('month', 'previous')->assertViewHas('committed', 700.0)->assertViewHas('viewingPreviousMonth', true);
+
+    Livewire::actingAs($ctx->employee)->test(Dashboard::class)
+        ->assertDontSee('Mes anterior')->assertDontSee('Tendencia de gastos')->assertViewHas('previous', null)->assertViewHas('trendChart', null)
+        ->assertSee('Comprometido')->assertSee('Ejecutado')->assertSee('Total del mes')
+        ->set('month', 'previous')->assertViewHas('committed', 0.0)->assertViewHas('viewingPreviousMonth', false);
+});
+
+it('cada página pública muestra un solo botón de acceso', function () {
+    $loginButton = 'class="kx-btn">Iniciar sesión</a>';
+
+    expect(substr_count($this->get(route('home'))->getContent(), $loginButton))->toBe(1)
+        ->and(substr_count($this->get(route('login'))->getContent(), $loginButton))->toBe(0)
+        ->and(substr_count($this->get(route('privacy'))->getContent(), $loginButton))->toBe(1);
 });
 
 it('exporta PDF y Excel con la visibilidad del rol', function () {
@@ -168,7 +229,7 @@ it('los comandos programados recuerdan pendientes y abren el mes', function () {
 it('un gasto fuera del rango de antigüedad es rechazado', function () {
     $ctx = kendex();
 
-    fillForm(Livewire::actingAs($ctx->employee)->test(\App\Livewire\Expenses\Form::class), $ctx, [
+    fillForm(Livewire::actingAs($ctx->employee)->test(Form::class), $ctx, [
         'expense_date' => now()->subDays(30)->toDateString(),
     ])->call('save')->assertHasErrors('expense_date');
 });

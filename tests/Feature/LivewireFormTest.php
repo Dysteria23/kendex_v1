@@ -115,3 +115,31 @@ it('Finanzas registra el pago desde la pantalla de detalle', function () {
 
     expect($e->fresh()->status->value)->toBe('pagado');
 });
+
+it('Finanzas adjunta el comprobante de pago y el empleado puede verlo', function () {
+    Storage::fake('local');
+    $ctx = kendex();
+    $e = svc()->create($ctx->employee, expenseData($ctx));
+    svc()->approve($ctx->supervisor, $e);
+
+    Livewire::actingAs($ctx->finance)->test(Show::class, ['expense' => $e->fresh()])
+        ->set('method', 'transferencia')->set('reference', 'TRX-77')
+        ->set('payUpload', UploadedFile::fake()->image('transferencia.jpg', 600, 400))
+        ->call('pay')->assertHasNoErrors();
+
+    $payment = $e->fresh()->payment;
+    expect($payment->evidence())->toHaveCount(1);
+
+    $this->actingAs($ctx->employee)->get(route('receipts.payment', [$e, 0]))->assertOk();
+});
+
+it('un pago en efectivo exige referencia o comprobante', function () {
+    $ctx = kendex();
+    $e = svc()->create($ctx->employee, expenseData($ctx));
+    svc()->approve($ctx->supervisor, $e);
+
+    Livewire::actingAs($ctx->finance)->test(Show::class, ['expense' => $e->fresh()])
+        ->set('method', 'efectivo')->call('pay')->assertHasErrors('reference');
+
+    expect($e->fresh()->status->value)->toBe('aprobado');
+});

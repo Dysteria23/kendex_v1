@@ -206,9 +206,17 @@ class ExpenseService
         }
     }
 
-    /** Solo Finanzas registra pagos (RN-07, RF-39 a RF-44). */
+    /**
+     * Solo Finanzas registra pagos (RN-07, RF-39 a RF-44).
+     * Cada pago exige una referencia o un comprobante de pago adjunto (RF-04), y los pagos
+     * que no son en efectivo exigen siempre la referencia de la transacción.
+     *
+     * @param  array  $data  method, reference, paid_at y evidence (archivos subidos)
+     */
     public function pay(User $by, Expense $expense, array $data): Expense
     {
+        Gate::forUser($by)->authorize('pay', $expense);
+
         $method = PaymentMethod::tryFrom($data['method'] ?? '');
         if (! $method) {
             throw ValidationException::withMessages(['method' => 'Selecciona un método de pago.']);
@@ -217,28 +225,43 @@ class ExpenseService
             throw ValidationException::withMessages(['reference' => 'Indica la referencia o número de transacción.']);
         }
 
-        return DB::transaction(function () use ($by, $expense, $data, $method) {
-            $expense = $this->lock($expense);
-            Gate::forUser($by)->authorize('pay', $expense);
+        $files = array_values($data['evidence'] ?? []);
+        if (blank($data['reference'] ?? null) && $files === []) {
+            throw ValidationException::withMessages(['reference' => 'Escribe una referencia o adjunta el comprobante de pago.']);
+        }
 
-            Payment::create([
-                'expense_id' => $expense->id,
-                'method' => $method,
-                'reference' => $data['reference'] ?? null,
-                'paid_at' => $data['paid_at'] ?? Dates::today(),
-                'recorded_by' => $by->id,
-            ]);
+        $stored = [];
 
-            $this->moveTo($expense, ExpenseStatus::Paid);
-            $expense->save();
-            $this->budgets->execute($expense);
-            $this->record($expense, $by, 'pay', $data['reference'] ?? null);
+        try {
+            return DB::transaction(function () use ($by, $expense, $data, $method, $files, &$stored) {
+                $expense = $this->lock($expense);
+                Gate::forUser($by)->authorize('pay', $expense);
 
-            NotificationService::send([$expense->user], 'expense.paid', "Tu solicitud {$expense->number} fue pagada.", $this->url($expense));
-            $this->flush();
+                $stored = $this->receipts->storeMany($files);
 
-            return $expense;
-        });
+                Payment::create([
+                    'expense_id' => $expense->id,
+                    'method' => $method,
+                    'reference' => $data['reference'] ?? null,
+                    'paid_at' => $data['paid_at'] ?? Dates::today(),
+                    'recorded_by' => $by->id,
+                    'evidence_path' => $stored ?: null,
+                ]);
+
+                $this->moveTo($expense, ExpenseStatus::Paid);
+                $expense->save();
+                $this->budgets->execute($expense);
+                $this->record($expense, $by, 'pay', $data['reference'] ?? (count($stored) . ' comprobante(s) de pago'));
+
+                NotificationService::send([$expense->user], 'expense.paid', "Tu solicitud {$expense->number} fue pagada.", $this->url($expense));
+                $this->flush();
+
+                return $expense;
+            });
+        } catch (\Throwable $e) {
+            $this->receipts->delete($stored); // no dejar archivos huérfanos si el pago no se guardó
+            throw $e;
+        }
     }
 
     // ---------------------------------------------------------------- helpers

@@ -1,7 +1,8 @@
-<x-layouts.public title="Iniciar sesión" description="Accede a Kendex para solicitar, aprobar y pagar gastos de tu empresa.">
+<x-layouts.public title="Iniciar sesión" description="Acceso para el personal autorizado de SOLOCAR.">
     <div class="mx-auto max-w-md px-4 py-12">
         <div class="kx-card">
             <h1 class="kx-h1">Iniciar sesión</h1>
+            <p class="kx-muted mt-1">Acceso exclusivo para el personal autorizado de SOLOCAR.</p>
 
             @if (session('status'))
                 <p class="kx-alert kx-alert-ok mt-4" role="status">{{ session('status') }}</p>
@@ -30,9 +31,6 @@
 
             <div class="mt-5 flex flex-col gap-2 text-sm">
                 <a class="kx-link" href="{{ route('password.request') }}">Olvidé mi contraseña</a>
-                @if (Route::has('register'))
-                    <a class="kx-link" href="{{ route('register') }}">Crear una cuenta</a>
-                @endif
             </div>
         </div>
     </div>

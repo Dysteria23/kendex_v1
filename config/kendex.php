@@ -2,18 +2,19 @@
 
 return [
     'company' => [
-        'name' => env('KENDEX_COMPANY', 'SOLOCAR, S.R.L.'),
+        'name' => env('KENDEX_COMPANY', 'Soluciones Logísticas & Comerciales del Caribe, S.R.L. (SOLOCAR)'),
         'email' => env('KENDEX_CONTACT_EMAIL', 'privacidad@solocar.test'),
-        'address' => env('KENDEX_ADDRESS', 'Zona Industrial de Herrera, Santo Domingo, República Dominicana'),
+        'address' => env('KENDEX_ADDRESS', 'Av. Luperón No. 102, Zona Industrial de Herrera, Santo Domingo, República Dominicana'),
     ],
 
     // Zona horaria de presentación y de cálculo de fechas de negocio (RNF-13).
     // La base de datos guarda todo en UTC (APP_TIMEZONE=UTC).
     'timezone' => env('KENDEX_TIMEZONE', 'America/Santo_Domingo'),
 
-    'registration_enabled' => env('KENDEX_REGISTRATION', true),
     'honeypot' => env('KENDEX_HONEYPOT', true),
-    'ga4_id' => env('GA4_MEASUREMENT_ID'),
+
+    // Vista ilustrativa de presupuesto en la página de acceso (datos de ejemplo). Ponerla en false para ocultarla.
+    'home_preview' => env('KENDEX_HOME_PREVIEW', true),
 
     // Valores por defecto de las reglas de negocio. El Administrador puede
     // sobrescribirlos desde Admin > Reglas (tabla settings) — RF-74.

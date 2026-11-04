@@ -12,6 +12,15 @@
     </div>
 
     <section class="kx-card mt-5" aria-label="Filtros del panel">
+        @if ($canSeePreviousMonth)
+            <div class="mb-4 flex flex-wrap items-center gap-2 border-b border-line pb-4">
+                <div class="flex flex-wrap gap-2" role="group" aria-label="Mes que muestra el panel">
+                    <button type="button" wire:click="$set('month', 'current')" class="{{ $viewingPreviousMonth ? 'kx-btn-ghost' : 'kx-btn' }}" aria-pressed="{{ $viewingPreviousMonth ? 'false' : 'true' }}">Mes actual ({{ $currentMonthLabel }})</button>
+                    <button type="button" wire:click="$set('month', 'previous')" class="{{ $viewingPreviousMonth ? 'kx-btn' : 'kx-btn-ghost' }}" aria-pressed="{{ $viewingPreviousMonth ? 'true' : 'false' }}">Mes anterior ({{ $lastMonthLabel }})</button>
+                </div>
+                <span class="kx-muted" wire:loading wire:target="month" role="status">Cargando…</span>
+            </div>
+        @endif
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div><label for="f-from" class="kx-label">Desde</label><input id="f-from" type="date" wire:model.live="from" class="kx-input"></div>
             <div><label for="f-to" class="kx-label">Hasta</label><input id="f-to" type="date" wire:model.live="to" class="kx-input"></div>
@@ -41,19 +50,22 @@
     {{-- Métricas del mes: comprometido vs. ejecutado (RF-56) y comparativa (RF-61) --}}
     @php($total = $committed + $executed)
     @php($delta = $previous > 0 ? round((($total - $previous) / $previous) * 100, 1) : null)
-    <section class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Resumen del mes">
-        <div class="kx-card"><p class="kx-muted">Comprometido (aprobado)</p><p class="mt-1 text-2xl font-semibold tabular-nums">@money($committed)</p></div>
-        <div class="kx-card"><p class="kx-muted">Ejecutado (pagado)</p><p class="mt-1 text-2xl font-semibold tabular-nums">@money($executed)</p></div>
+    @php($noSpendingMessage = $viewingPreviousMonth ? "No hubo gastos aprobados en {$selectedMonthName}." : 'Todavía no hay gastos aprobados este mes.')
+    <section class="mt-5 grid gap-4 sm:grid-cols-2 {{ $canSeePreviousMonth ? 'lg:grid-cols-4' : 'lg:grid-cols-3' }}" aria-label="Resumen del mes">
+        <div class="kx-card"><p class="kx-muted">Comprometido</p><p class="mt-1 text-2xl font-semibold tabular-nums">@money($committed)</p></div>
+        <div class="kx-card"><p class="kx-muted">Ejecutado</p><p class="mt-1 text-2xl font-semibold tabular-nums">@money($executed)</p></div>
         <div class="kx-card"><p class="kx-muted">Total del mes</p><p class="mt-1 text-2xl font-semibold tabular-nums">@money($total)</p></div>
-        <div class="kx-card">
-            <p class="kx-muted">Mes anterior</p>
-            <p class="mt-1 text-2xl font-semibold tabular-nums">@money($previous)</p>
-            <p class="kx-muted mt-1">
-                @if ($delta === null) Sin datos para comparar
-                @else {{ $delta >= 0 ? 'Subió' : 'Bajó' }} {{ abs($delta) }} % este mes
-                @endif
-            </p>
-        </div>
+        @if ($canSeePreviousMonth)
+            <div class="kx-card">
+                <p class="kx-muted">{{ $viewingPreviousMonth ? "Mes anterior a {$selectedMonthName}" : 'Mes anterior' }}</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums">@money($previous)</p>
+                <p class="kx-muted mt-1">
+                    @if ($delta === null) Sin datos para comparar
+                    @else {{ $delta >= 0 ? 'Subió' : 'Bajó' }} {{ abs($delta) }} % {{ $viewingPreviousMonth ? "en {$selectedMonthName}" : 'este mes' }}
+                    @endif
+                </p>
+            </div>
+        @endif
     </section>
 
     <section class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Contadores de solicitudes">
@@ -71,7 +83,7 @@
         <ul class="mt-4 space-y-5">
             @forelse ($health as $h)
                 @php($color = $h['pct'] >= 90 ? 'bg-red-700' : ($h['pct'] >= 80 ? 'bg-amber-600' : 'bg-harbor'))
-                <li>
+                <li wire:key="health-{{ $h['name'] }}">
                     <div class="flex flex-wrap justify-between gap-2 text-sm">
                         <span class="font-medium">{{ $h['name'] }}</span>
                         <span class="tabular-nums text-muted">
@@ -80,7 +92,7 @@
                     </div>
                     <div class="mt-1 h-3 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin="0" aria-valuemax="100"
                          aria-valuenow="{{ min(100, $h['pct']) }}" aria-label="{{ $h['name'] }}: {{ $h['pct'] }} % del presupuesto">
-                        <div class="h-3 rounded-full {{ $color }}" style="width: {{ min(100, $h['pct']) }}%"></div>
+                        <div class="h-3 rounded-full transition-[width] duration-700 ease-out {{ $color }}" style="width: {{ min(100, $h['pct']) }}%"></div>
                     </div>
                     <p class="mt-1 text-xs font-semibold tabular-nums">{{ $h['pct'] }} % ejecutado</p>
                 </li>
@@ -93,18 +105,15 @@
     <section class="mt-5 grid gap-4 lg:grid-cols-2">
         <div class="kx-card">
             <h2 class="kx-h2">Gastos por departamento</h2>
-            <div class="relative mt-3 h-64" wire:key="dept-{{ md5(json_encode($deptChart)) }}" x-data="kxChart(@js($deptChart))">
-                <canvas x-ref="canvas" role="img" aria-label="Gráfico de barras de gastos por departamento"></canvas>
-            </div>
+            <x-chart :config="$deptChart" label="Gráfico de barras de gastos por departamento" :empty="$noSpendingMessage" />
         </div>
         <div class="kx-card">
             <h2 class="kx-h2">Gastos por categoría</h2>
-            <div class="relative mt-3 h-64" wire:key="cat-{{ md5(json_encode($catChart)) }}" x-data="kxChart(@js($catChart))">
-                <canvas x-ref="canvas" role="img" aria-label="Gráfico de anillo de gastos por categoría"></canvas>
-            </div>
+            <x-chart :config="$catChart" label="Gráfico de anillo de gastos por categoría" :empty="$noSpendingMessage" />
         </div>
     </section>
 
+    @if ($trendChart)
     <section class="kx-card mt-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="kx-h2">Tendencia de gastos</h2>
@@ -113,10 +122,9 @@
                 <button type="button" wire:click="$set('months', 12)" class="{{ $months === 12 ? 'kx-btn' : 'kx-btn-ghost' }}" aria-pressed="{{ $months === 12 ? 'true' : 'false' }}">12 meses</button>
             </div>
         </div>
-        <div class="relative mt-3 h-64" wire:key="trend-{{ md5(json_encode($trendChart)) }}" x-data="kxChart(@js($trendChart))">
-            <canvas x-ref="canvas" role="img" aria-label="Gráfico de líneas de la tendencia mensual de gastos"></canvas>
-        </div>
+        <x-chart :config="$trendChart" label="Gráfico de líneas de la tendencia mensual de gastos" />
     </section>
+    @endif
 
     <section class="kx-card mt-5 overflow-x-auto" aria-labelledby="top-h">
         <h2 id="top-h" class="kx-h2">Los 5 gastos de mayor impacto del mes</h2>
@@ -131,7 +139,7 @@
                         <td class="text-right">@money($t['amount'])</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="py-8 text-center text-muted">Todavía no hay gastos aprobados este mes.</td></tr>
+                    <tr><td colspan="4" class="py-8 text-center text-muted">{{ $noSpendingMessage }}</td></tr>
                 @endforelse
             </tbody>
         </table>
