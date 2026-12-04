@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * RN-11: un usuario desactivado no puede seguir usando el sistema.
- * RF-08: solo se permite una sesión activa; iniciar en otro dispositivo revoca la anterior.
+ * RF-08: una sesión activa;.
  */
 class EnforceSession
 {

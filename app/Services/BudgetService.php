@@ -37,14 +37,14 @@ class BudgetService
     }
 
     /**
-     * Motivo por el que una solicitud no puede crearse/aprobarse por presupuesto (RF-70, RF-48),
+     * Motivo por el que una solicitud no puede crearse/aprobarse por presupuesto 
      * o null si puede continuar.
      */
     public function blockingReason(int $departmentId, int $categoryId, float $amount, ?string $period = null, ?int $projectId = null): ?string
     {
         $period ??= Dates::period();
 
-        // Límite mensual de la categoría (RF-48), contando gasto aprobado y pagado de todos los departamentos.
+        // Límite mensual de la categoría  
         $category = \App\Models\Category::find($categoryId);
         if ($category && (float) $category->monthly_limit > 0) {
             $used = (float) Expense::where('category_id', $categoryId)->where('budget_period', $period)
@@ -79,7 +79,7 @@ class BudgetService
             }
         }
 
-        // Presupuesto total del proyecto (RF-55).
+        // Presupuesto total del proyecto 
         $project = $projectId ? \App\Models\Project::find($projectId) : null;
         if ($project && (float) $project->budget_total > 0) {
             $used = (float) Expense::where('project_id', $project->id)
@@ -93,7 +93,7 @@ class BudgetService
         return null;
     }
 
-    /** Aprobación: el monto pasa a "Comprometido" (RF-31). */
+    /** Aprobación: el monto pasa a "Comprometido" . */
     public function commit(Expense $expense): void
     {
         $period = Dates::period();
@@ -114,7 +114,7 @@ class BudgetService
         $this->evaluateThresholds($expense->department_id, $y, $m);
     }
 
-    /** Pago: el monto pasa de "Comprometido" a "Ejecutado" (RF-44). */
+    /** Pago: el monto pasa de "Comprometido" a "Ejecutado" . */
     public function execute(Expense $expense): void
     {
         $period = $expense->budget_period ?? Dates::period();
@@ -147,7 +147,7 @@ class BudgetService
         return array_values(array_filter([$dept, $cat]));
     }
 
-    /** Niveles configurables de alerta (RF-67 a RF-69, RF-74). */
+    /** Niveles configurables de alerta . */
     public function levels(): array
     {
         return array_values(array_filter([

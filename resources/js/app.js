@@ -1,2 +1,1 @@
 import './charts';
-import './consent';

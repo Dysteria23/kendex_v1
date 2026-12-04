@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
-/** Inalterable (RN-10): no admite update ni delete, ni desde el modelo ni desde PostgreSQL. */
+/** Inalterable  no admite update ni delete ni desde el modelo ni desde bd. */
 class AuditLog extends Model
 {
     public $timestamps = false;

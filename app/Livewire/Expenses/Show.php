@@ -9,16 +9,23 @@ use App\Support\Dates;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Title('Detalle de solicitud')]
 class Show extends Component
 {
+    use WithFileUploads;
+
     public Expense $expense;
 
     public string $comment = '';
     public string $method = '';
     public string $reference = '';
     public string $paid_at = '';
+
+    /** Comprobantes de pago pendientes de guardar (Finanzas) */
+    public array $payEvidence = [];
+    public $payUpload = null;
 
     public function mount(Expense $expense): void
     {
@@ -31,7 +38,7 @@ class Show extends Component
     protected function done(string $message): void
     {
         $this->expense->refresh();
-        $this->reset(['comment', 'reference', 'method']);
+        $this->reset(['comment', 'reference', 'method', 'payEvidence', 'payUpload']);
         $this->paid_at = Dates::today();
         session()->flash('status', $message);
     }
@@ -69,6 +76,22 @@ class Show extends Component
         $this->done('Solicitud anulada.');
     }
 
+    public function updatedPayUpload(): void
+    {
+        $this->validateOnly('payUpload', [
+            'payUpload' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:' . config('kendex.receipts.max_kb')],
+        ], [], ['payUpload' => 'comprobante de pago']);
+
+        $this->payEvidence[] = $this->payUpload;
+        $this->payUpload = null;
+    }
+
+    public function removePayEvidence(int $index): void
+    {
+        unset($this->payEvidence[$index]);
+        $this->payEvidence = array_values($this->payEvidence);
+    }
+
     public function pay(ExpenseService $service): void
     {
         $this->validate([
@@ -78,6 +101,7 @@ class Show extends Component
 
         $service->pay(auth()->user(), $this->expense, [
             'method' => $this->method, 'reference' => $this->reference, 'paid_at' => $this->paid_at,
+            'evidence' => $this->payEvidence,
         ]);
 
         $this->done('Pago registrado.');

@@ -1,6 +1,8 @@
 # Kendex — Sistema de gestión de gastos
 
 Capa de código para **Laravel 12 (PHP 8.3) + Livewire 3 + Alpine + Tailwind 4 + PostgreSQL 16 + Redis 7**.
+framework: se copia sobre un proyecto Laravel 
+
 
 
 
@@ -71,11 +73,11 @@ segunda aprobación sobre RD$15,000, gastos de máximo 7 días de antigüedad.
 | 2 | Términos y condiciones | `/terminos` |
 | 3 | API y secretos | Todo en `.env`; ningún secreto en el código; `.env` ya está en `.gitignore` |
 | 4 | Forzar HTTPS | `URL::forceScheme` en producción, HSTS (`SecurityHeaders`), redirección 80→443 en `deploy/nginx.conf` |
-| 5 | Cookie banner | `components/cookie-banner.blade.php` + `js/consent.js` |
+| 5 | Cookie banner | No aplica: portal interno, solo cookies esenciales de sesión y seguridad |
 | 6 | Metadescripciones | `components/seo.blade.php` (recorta a 158 caracteres) |
-| 7 | Vista previa al compartir | Open Graph + Twitter Card, `public/og-image.png` (1200×630) |
+| 7 | Vista previa al compartir | No aplica: portal interno, no se promociona ni se comparte públicamente |
 | 8 | Favicon | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` |
-| 9 | Sitemap y robots.txt | `/sitemap.xml` y `/robots.txt` dinámicos (`SeoController`) |
+| 9 | Sitemap y robots.txt | Portal interno: `robots.txt` bloquea la indexación y no hay sitemap (`SeoController`) |
 | 10 | ALT en imágenes | `<x-img>` exige `alt`, `width` y `height` |
 | 11 | Comprimir imágenes | Comprobantes: redimensionado a 1600 px + calidad 80 al subir. Recursos del sitio: SVG/PNG ligeros |
 | 12 | Velocidad de carga | Vite, caché de rutas/config/vistas en `deploy.sh`, caché Nginx, Redis, `loading="lazy"` |
@@ -85,7 +87,7 @@ segunda aprobación sobre RD$15,000, gastos de máximo 7 días de antigüedad.
 | 16 | Enlaces rotos | `php artisan kendex:check-links --base=https://tu-dominio` |
 | 17 | Validar formularios | Reglas del servidor con mensajes en español, `aria-invalid` y `role="alert"` |
 | 18 | SPAM safe | Honeypot + tiempo mínimo (`Middleware/Honeypot`), límite de intentos |
-| 19 | Analytics GA4 | `GA4_MEASUREMENT_ID` en `.env`; solo se carga si la persona acepta las cookies |
+| 19 | Analytics GA4 | No aplica: no se envían datos de uso a terceros |
 | 20 | CTA claro | Landing con «Iniciar sesión» / «Crear una cuenta» |
 
 Revisa con un abogado los textos legales antes de publicar: son plantillas basadas en la Ley 172-13.
@@ -100,6 +102,6 @@ Mide el rendimiento real (Lighthouse/PageSpeed) una vez desplegado; no se pudo m
 - **RF-75 «tiempo real»:** se hace con sondeo cada 20 s (`wire:poll`). Para tiempo real verdadero, agrega Laravel Reverb.
 - **RF-65:** el PDF incluye resumen por departamento y categoría; el Excel trae las hojas Detalle y Resumen.
 - **Caché del dashboard:** usa etiquetas de caché (`Cache::tags`), que requieren Redis, Memcached o `array` (no `database` ni `file`).
-- **Registro abierto:** `KENDEX_REGISTRATION=false` lo desactiva (los usuarios nuevos quedan como Empleado sin departamento).
+- **Registro de cuentas:** no existe; los usuarios los crea solo el administrador en Administración > Usuarios.
 - **Argon2id:** para usarlo en lugar de Bcrypt pon `HASH_DRIVER=argon2id` en `.env`.
 - **Backups S3:** `deploy/backup.sh` respalda comprobantes en disco local; con S3 usa versionado/réplica del bucket.

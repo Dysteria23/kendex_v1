@@ -49,8 +49,8 @@ class ExpenseService
     }
 
     /**
-     * Edita una solicitud en estado Pendiente o Modificación solicitada (RF-17).
-     * Si estaba en Modificación solicitada, queda reenviada (RF-34).
+     * Edita una solicitud en estado Pendiente o Modificación solicitada .
+     * Si estaba en Modificación solicitada, queda reenviada .
      *
      * @param  array  $keep  comprobantes existentes que se conservan
      */
@@ -96,7 +96,7 @@ class ExpenseService
         return $expense;
     }
 
-    /** Aprobación, con segunda aprobación del Administrador sobre el umbral (RF-31, RF-35, RF-72). */
+    /** Aprobación, con segunda aprobación del Administrador sobre el umbral . */
     public function approve(User $by, Expense $expense, ?string $comment = null): Expense
     {
         return DB::transaction(function () use ($by, $expense, $comment) {

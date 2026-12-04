@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Enums\Role;
 use App\Models\Department;
 use App\Models\User;
+use App\Support\Phone;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -19,16 +20,25 @@ class Users extends Component
     use WithPagination;
 
     public string $search = '';
+
     public bool $showForm = false;
+
     public ?int $editingId = null;
 
     public string $name = '';
+
     public string $email = '';
+
     public string $phone = '';
+
     public string $position = '';
+
     public string $role = 'empleado';
+
     public string $department_id = '';
+
     public string $password = '';
+
     public bool $active = true;
 
     public function updatedSearch(): void
@@ -48,7 +58,7 @@ class Users extends Component
         $this->editingId = $u->id;
         $this->name = $u->name;
         $this->email = $u->email;
-        $this->phone = (string) $u->phone;
+        $this->phone = Phone::forForm($u->phone);
         $this->position = (string) $u->position;
         $this->role = $u->role->value;
         $this->department_id = (string) $u->department_id;
@@ -62,13 +72,13 @@ class Users extends Component
         $data = $this->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($this->editingId)],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => Phone::rules(),
             'position' => ['nullable', 'string', 'max:120'],
             'role' => ['required', Rule::enum(Role::class)],
             'department_id' => ['nullable', 'exists:departments,id'],
             'active' => ['boolean'],
             'password' => [$this->editingId ? 'nullable' : 'required', Password::min(10)->letters()->numbers()],
-        ]);
+        ], ['phone.digits' => Phone::INVALID_MESSAGE]);
 
         if ($this->editingId === auth()->id() && ($data['role'] !== Role::Admin->value || ! $data['active'])) {
             $this->addError('role', 'No puedes quitarte el rol de administrador ni desactivar tu propia cuenta.');
@@ -116,7 +126,7 @@ class Users extends Component
 
     public function render()
     {
-        $like = '%' . mb_strtolower($this->search) . '%';
+        $like = '%'.mb_strtolower($this->search).'%';
 
         return view('livewire.admin.users', [
             'users' => User::with('department:id,name')

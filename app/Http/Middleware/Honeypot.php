@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
-/** Anti-spam sin CAPTCHA: campo señuelo + tiempo mínimo de llenado (checklist 18). */
+/** Anti-spam   */
 class Honeypot
 {
     public function handle(Request $request, Closure $next)
@@ -17,7 +17,7 @@ class Honeypot
             return $next($request);
         }
 
-        $filledTrap = filled($request->input('website'));
+        $filledTrap = filled($request->input('kx_extra'));
 
         try {
             $elapsed = now()->timestamp - (int) Crypt::decryptString((string) $request->input('kx_ts'));
@@ -25,7 +25,7 @@ class Honeypot
             $elapsed = -1;
         }
 
-        if ($filledTrap || $elapsed < 2 || $elapsed > 7200) {
+        if ($filledTrap || $elapsed < 1 || $elapsed > 7200) {
             throw ValidationException::withMessages([
                 'email' => 'No pudimos validar el envío. Recarga la página e inténtalo de nuevo.',
             ]);

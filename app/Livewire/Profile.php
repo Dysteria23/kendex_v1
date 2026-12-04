@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\AuditLog;
+use App\Support\Phone;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -11,20 +12,21 @@ use Livewire\Component;
 class Profile extends Component
 {
     public string $name = '';
+
     public string $phone = '';
 
     public function mount(): void
     {
         $this->name = auth()->user()->name;
-        $this->phone = (string) auth()->user()->phone;
+        $this->phone = Phone::forForm(auth()->user()->phone);
     }
 
     public function save(): void
     {
         $data = $this->validate([
             'name' => ['required', 'string', 'max:120'],
-            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+()\-\s]{7,30}$/'],
-        ], ['phone.regex' => 'Escribe un teléfono válido, por ejemplo 809-555-0100.']);
+            'phone' => Phone::rules(),
+        ], ['phone.digits' => Phone::INVALID_MESSAGE]);
 
         auth()->user()->update(['name' => $data['name'], 'phone' => $data['phone'] ?: null]);
         session()->flash('status', 'Perfil actualizado.');
@@ -34,7 +36,10 @@ class Profile extends Component
     {
         return view('livewire.profile', [
             'user' => auth()->user()->load('department'),
-            'logs' => AuditLog::where('user_id', auth()->id())->orderByDesc('id')->limit(25)->get(),
+            // La actividad solo se muestra al administrador; para los demás ni se consulta.
+            'logs' => auth()->user()->isAdmin()
+                ? AuditLog::where('user_id', auth()->id())->orderByDesc('id')->limit(25)->get()
+                : collect(),
         ]);
     }
 }
